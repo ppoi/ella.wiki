@@ -12,7 +12,7 @@
 | Certificate Manager | `ella.tsukuba-bunko.org`のサーバ証明書管理 |
 | CloudFront | S3上のSPA資材およびAPI Gatewayへのインタフェース |
 | S3 | SPA資材、ellaデータストア(データファイルおよびコンテンツデータの格納) |
-| API Gateway | SPA資材、ellaデータストアへのアクセスAPI、デレステDBへのRP |
+| API Gateway | ellaデータストアへのアクセスAPI、デレステDBへのRP |
 | Cognito | ella利用ユーザ管理、認証認可 |
 
 ### AWSアカウントについて
@@ -22,5 +22,17 @@
   2. ella-aws-02 (2023/06/20～)
 
 ### Cognito
-- ella利用者用のCognitoユーザプールを作成する
-- API Gatewayのオーソライザとしてella利用者用Cognitoユーザプールを設定し、認可を行う
+- ella利用者用のCognitoユーザプールを作成しIdPとして利用
+- SPAはOIDCにしたがってCognito認証エンドポイント、トークンエンドポイントを利用する。
+  - 認証エンドポイントはCognito Hosted UIを利用
+  - コールバックとしてSPAルートパスを指定。コールバックで通知される認証コードからCognitoトークンエンドポイントを通して認可トークンに変換し、localStorageで管理する。
+
+### API Gateway
+- REST API(エッジ最適化)を利用し、以下の2系統のリソースを用意する
+  - データストアAPI
+    - S3のデータ保存用バケットへのプロキシとして作成
+  - デレステDBプロキシAPI
+    - デレステDBに対するCORSを実現するためのリバースプロキシ
+- ルートを除く全てのリソースはCognitoオーソライザによって保護される
+  - 使用するユーザプールは前述のellaユーザプールを指定
+  - カスタムスコープは使用しない(`access_token`ではなく`id_token`で認可する)
